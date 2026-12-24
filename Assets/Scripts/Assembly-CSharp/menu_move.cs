@@ -2,8 +2,9 @@
 // Declarations come from the metadata and are exact; method bodies are translated. "// ?" marks uncertain spots.
 // Note: the skeleton's interface list (IDisposable, ICryptoTransform, IEnumerable, IEquatable<...>) is
 // corrupted Il2CppDumper metadata; the real interfaces are the EventSystems handlers this class implements.
-// hidethis/hidethisHard/OnDrag/Update are heavy screen-space math whose Vector3 get_position / get_rect
-// returns were lost to stale NEON registers by the decompiler; those bodies are a best-effort reading.
+// The decompiler had lost the positions in hidethis/hidethisHard/OnDrag/Update; those bodies are checked against
+// the shipped machine code. For a lower bar the original compares with initpos.y without Screen.height, once in
+// hidethis and twice in Update. Its effect: the bar opens only when it is pulled up almost all the way.
 // COMPILE: CS0535 'IDisposable.Dispose()' not implemented — stale DummyDll EventSystems handler-interface
 //   stub transitively lists IDisposable; artifact only, resolves against real UnityEngine.UI in the project.
 using System.Collections;
@@ -67,7 +68,7 @@ public class menu_move : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         {
             return;
         }
-        // ? screen-space hide: current y and rect.height were register-garbled; thresholds read as-is.
+        // Puts the bar past the point where Update would bring it back, so that it goes to its hidden end.
         float rectH = rectTransform.rect.height;
         float posY = rectTransform.position.y;
         if (!upmenu)
@@ -96,32 +97,30 @@ public class menu_move : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         {
             return;
         }
-        // ? same garbled screen-space math as hidethis; two-stage snap to the fully-hidden position.
+        // Puts the bar just short of its hidden end. For an upper bar this works as a switch: Update then hides a bar
+        // that was open and opens one that was hidden.
         float rectH = rectTransform.rect.height;
-        float posY = rectTransform.position.y;
         if (!upmenu)
         {
-            if (0.1f < initpos.y * Screen.height + rectH * screendivider * (hthres - 0.1f))
+            if (rectTransform.position.y < initpos.y * Screen.height + rectH * screendivider * (hthres - 0.1f))
             {
                 rectTransform.position = new Vector3(initpos.x * Screen.width, initpos.y * Screen.height + rectH * screendivider * -0.11f, initpos.z);
             }
-            if (initpos.y - rectH * screendivider * (hthres - 0.1f) <= posY)
+            if (rectTransform.position.y > initpos.y * Screen.height - rectH * screendivider * (hthres - 0.1f))
             {
-                return;
+                rectTransform.position = new Vector3(initpos.x * Screen.width, initpos.y * Screen.height - rectH * screendivider * (hthres - 0.11f), initpos.z);
             }
-            rectTransform.position = new Vector3(initpos.x * Screen.width, initpos.y * Screen.height - rectH * screendivider * (hthres - 0.11f), initpos.z);
         }
         else
         {
-            if (initpos.y * Screen.height - rectH * screendivider * (hthres - 0.1f) < 0.1f)
+            if (rectTransform.position.y > initpos.y * Screen.height - rectH * screendivider * (hthres - 0.1f))
             {
                 rectTransform.position = new Vector3(initpos.x * Screen.width, initpos.y * Screen.height + rectH * screendivider * 0.11f, initpos.z);
             }
-            if (posY <= initpos.y * Screen.height + rectH * screendivider * (hthres - 0.1f))
+            if (rectTransform.position.y < initpos.y * Screen.height + rectH * screendivider * (hthres - 0.1f))
             {
-                return;
+                rectTransform.position = new Vector3(initpos.x * Screen.width, initpos.y * Screen.height + rectH * screendivider * (hthres - 0.11f), initpos.z);
             }
-            rectTransform.position = new Vector3(initpos.x * Screen.width, initpos.y * Screen.height + rectH * screendivider * (hthres - 0.11f), initpos.z);
         }
     }
 
@@ -154,29 +153,12 @@ public class menu_move : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         }
         float deltaY = eventData.delta.y;
         dragged = Time.time + 0.1f;
-        // ? drag-follow clamp; register-garbled. Clamps the panel's y toward the drag delta.
-        float rectH = rectTransform.rect.height;
-        float adj = deltaY + 0.1f;
-        float newY;
-        if (!upmenu)
-        {
-            float top = initpos.y * Screen.height;
-            float bottom = initpos.y * Screen.height - rectH * screendivider * hthres;
-            newY = Mathf.Min(adj, top);
-            if (bottom <= adj)
-            {
-                newY = Mathf.Min(adj, top);
-            }
-        }
-        else
-        {
-            float top = initpos.y * Screen.height + rectH * screendivider * hthres;
-            newY = Mathf.Min(adj, top);
-        }
-        // ? the pseudo-C stored (Time.time + 0.1) into position.x here (decompiler register aliasing);
-        //   the current x is the evident intent.
-        float curX = rectTransform.position.x;
-        rectTransform.position = new Vector3(curX, newY, initpos.z);
+        // The bar follows the pointer between its open position and its hidden end.
+        Vector3 pos = rectTransform.position;
+        float open = initpos.y * Screen.height;
+        float travel = rectTransform.rect.height * screendivider * hthres;
+        float newY = upmenu ? Mathf.Clamp(pos.y + deltaY, open, open + travel) : Mathf.Clamp(pos.y + deltaY, open - travel, open);
+        rectTransform.position = new Vector3(pos.x, newY, initpos.z);
     }
 
     // RVA 0x231D3B4
@@ -191,9 +173,10 @@ public class menu_move : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
                     resizeWait--;
                     if (resizeWait == 0)
                     {
-                        // ? resize settle: restore anchored position and recompute initpos (from restAnchored).
+                        // The screen size has settled: put the bar in its open position and store where that is now.
                         rectTransform.anchoredPosition = restAnchored;
-                        initpos = new Vector3(restAnchored.x / Screen.width, restAnchored.y / Screen.height, 0f);
+                        Vector3 pos = transform.position;
+                        initpos = new Vector3(pos.x / Screen.width, pos.y / Screen.height, 0f);
                         hidethis();
                     }
                 }
@@ -228,8 +211,7 @@ public class menu_move : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         {
             return;
         }
-        // ? threshold / setOn toggles and the final Vector3.Lerp below are a best-effort reading of
-        //   register-garbled math; the position get_position returns were lost.
+        // thres_pos_y decides to which of its two ends the bar slides.
         float rectH = rectTransform.rect.height;
         float posY = rectTransform.position.y;
         if (!upmenu)
@@ -259,8 +241,19 @@ public class menu_move : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
             }
         }
         Vector3 cur = rectTransform.position;
-        float t = Mathf.Clamp01(Time.deltaTime * 10f);
-        rectTransform.position = Vector3.Lerp(cur, new Vector3(cur.x, thres_pos_y, initpos.z), t);
+        float targetY = initpos.y * Screen.height;
+        if (!upmenu)
+        {
+            if (cur.y < thres_pos_y)
+            {
+                targetY -= rectH * screendivider * hthres;
+            }
+        }
+        else if (cur.y > thres_pos_y)
+        {
+            targetY += rectH * screendivider * hthres;
+        }
+        rectTransform.position = Vector3.Lerp(cur, new Vector3(cur.x, targetY, initpos.z), Time.deltaTime * 10f);
     }
 
     // RVA 0x231DB84

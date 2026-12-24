@@ -147,6 +147,21 @@ Plume-specific steps and results:
      - `sheet_swipe_close_i2`, which places the five sliding palette windows, had lost each window's own start position
        and measured the panel where it had already been moved to. The main picker opened below the screen, and the two
        palette libraries kept jumping by about 100 px.
+   - **Bottom colour bar works** — more losses in the decompile, each read back from the ARM64 code:
+     - `menu_move.OnDrag` had lost the bar's current position, so every drag threw it to the bottom edge. It then slid to
+       the point where it decides between open and closed, not to one of its two ends, and lost its place when the screen
+       size changed. The bar now starts low with only the two colour rows, follows the finger and ends open or closed.
+       As in the shipped build, it opens only when pulled up about 80 % of the way.
+     - In `cam3dmanager.FixedUpdateTouch` the tap check had slipped out of its "finger lifted" block, so every touch on
+       the bar painted the last tapped part again, about 60 times a second, and filled the undo list. The long press sat
+       in a branch that never ran in one-finger mode; dragging after it turns the model again.
+     - `p_undo` and `p_redo` take two steps per tap, because a painted part has two entries (before and after). One
+       deliberate difference: `p_addaction` cuts the redo entries right after the current one. The shipped formula
+       takes back two parts at once after "undo, then paint".
+     - `scene_container.cycle_lpreset` had the wrong order, so "Day" never changed. `set_night_sources` had lost its
+       check for `material_default_set`, so that button gave every unpainted part a random colour, and so did every
+       preview drawn from saved progress.
+     - The search button (`help`) threw away the direction it had just computed and always turned the model the same way.
 
    More may surface as play-testing continues (stubbed-Graphic fixes, the `// ?` spots).
 

@@ -702,7 +702,7 @@ public class scene_container : MonoBehaviour
     // RVA 0x2332DDC
     public void cycle_lpreset()
     {
-        int[] presets = new int[3] { 0, 1, 2 };
+        int[] presets = new int[3] { 1, 2, 0 };
         lpres = presets[mc3dm.active_env_preset];
         if (mc3dm.active_model != null)
         {

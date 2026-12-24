@@ -1091,6 +1091,11 @@ public class cam3dmanager : MonoBehaviour
         {
             parameter_lerper pl = lerpers[i].GetComponent<parameter_lerper>();
             material_default_set mds = pl.GetComponent<material_default_set>();
+            // Only lamps and other parts with a default material change with the light, not every unpainted part.
+            if (mds == null)
+            {
+                continue;
+            }
             if (pl == null)
             {
                 pl = lerpers[i].gameObject.AddComponent<parameter_lerper>();
@@ -1348,17 +1353,20 @@ public class cam3dmanager : MonoBehaviour
             return;
         }
         showmessgae("Undone", -1f, false);
-        // ? the decompile wraps this body in a 2-iteration toggle loop (likely artifact); one undo step is applied.
-        pcation_active = Mathf.Max(pcation_active - 1, 0);
-        parameter_lerper pl = p_actionlist[pcation_active].pln;
-        Vector3 pos = pl.transform.position;
-        pl.shaderpoint_and_lerp = new Vector4(pos.x, pos.y, pos.z, 0f);
-        pl.storecolors();
-        pl.targetColor = p_actionlist[pcation_active].color;
-        pl.target_Emission = p_actionlist[pcation_active].emission;
-        pl.target_Metallic = p_actionlist[pcation_active].metalness;
-        pl.target_Smoothness = p_actionlist[pcation_active].gloss;
-        pl.setcolors(false);
+        // Two steps per tap: a painted part takes two entries, its look before and after (see p_addaction).
+        for (int step = 0; step < 2; step++)
+        {
+            pcation_active = Mathf.Max(pcation_active - 1, 0);
+            parameter_lerper pl = p_actionlist[pcation_active].pln;
+            Vector3 pos = pl.transform.position;
+            pl.shaderpoint_and_lerp = new Vector4(pos.x, pos.y, pos.z, 0f);
+            pl.storecolors();
+            pl.targetColor = p_actionlist[pcation_active].color;
+            pl.target_Emission = p_actionlist[pcation_active].emission;
+            pl.target_Metallic = p_actionlist[pcation_active].metalness;
+            pl.target_Smoothness = p_actionlist[pcation_active].gloss;
+            pl.setcolors(false);
+        }
         active_model.GetComponent<p_model_info>().fillmyitems();
     }
 
@@ -1371,23 +1379,20 @@ public class cam3dmanager : MonoBehaviour
             return;
         }
         showmessgae("Redone", -1f, false);
-        // ? the decompile wraps this body in a 2-iteration toggle loop (likely artifact); one redo step is applied.
-        int index = pcation_active + 1;
-        pcation_active = index;
-        if (p_actionlist.Count - 1 < index)
+        // Two steps per tap, like p_undo.
+        for (int step = 0; step < 2; step++)
         {
-            index = p_actionlist.Count - 1;
-            pcation_active = index;
+            pcation_active = Mathf.Min(pcation_active + 1, p_actionlist.Count - 1);
+            parameter_lerper pl = p_actionlist[pcation_active].pln;
+            Vector3 pos = pl.transform.position;
+            pl.shaderpoint_and_lerp = new Vector4(pos.x, pos.y, pos.z, 0f);
+            pl.storecolors();
+            pl.targetColor = p_actionlist[pcation_active].color;
+            pl.target_Emission = p_actionlist[pcation_active].emission;
+            pl.target_Metallic = p_actionlist[pcation_active].metalness;
+            pl.target_Smoothness = p_actionlist[pcation_active].gloss;
+            pl.setcolors(false);
         }
-        parameter_lerper pl = p_actionlist[index].pln;
-        Vector3 pos = pl.transform.position;
-        pl.shaderpoint_and_lerp = new Vector4(pos.x, pos.y, pos.z, 0f);
-        pl.storecolors();
-        pl.targetColor = p_actionlist[pcation_active].color;
-        pl.target_Emission = p_actionlist[pcation_active].emission;
-        pl.target_Metallic = p_actionlist[pcation_active].metalness;
-        pl.target_Smoothness = p_actionlist[pcation_active].gloss;
-        pl.setcolors(false);
         active_model.GetComponent<p_model_info>().fillmyitems();
     }
 
@@ -1397,13 +1402,13 @@ public class cam3dmanager : MonoBehaviour
         int size = p_actionlist.Count;
         if (pcation_active < size - 1)
         {
-            // ? redo-stack trim; the decompiled start index was obfuscated, read as pcation_active + 1.
+            // Deliberately not as shipped: the original cuts at pcation_active / 2 * 2 + 1, one entry earlier. There, an
+            // undo after "undo, then paint" takes back two parts at once.
             int start = pcation_active + 1;
             p_actionlist.RemoveRange(start, size - start);
         }
         if (pl != null)
         {
-            // ? the emission (4th) ctor arg came through garbled; read as now_Emission / target_Emission.
             p_actionlist.Add(new p_action(pl.nowColor, pl.now_Metallic, pl.now_Smoothness, pl.now_Emission, pl));
             p_actionlist.Add(new p_action(pl.targetColor, pl.target_Metallic, pl.target_Smoothness, pl.target_Emission, pl));
             pcation_active = p_actionlist.Count - 1;
@@ -1675,7 +1680,6 @@ public class cam3dmanager : MonoBehaviour
             accum += dir * hitDist;
         }
         Debug.DrawRay(center, accum * detectionRange, default(Color), detectionRange);
-        // ? the decompiled return value was lost (SIMD registers); returns the accumulated open-direction sum.
         return accum;
     }
 
@@ -1728,22 +1732,19 @@ public class cam3dmanager : MonoBehaviour
             base.transform.SetParent(null);
             move_little = parts[i].GetComponent<Renderer>().bounds.center;
             Bounds rb = parts[i].GetComponent<Renderer>().bounds;
-            // ? FUN_023fca94 reads the doubled extents and returns their largest component.
-            float ext = Mathf.Max(rb.extents.x * 2f, Mathf.Max(rb.extents.y * 2f, rb.extents.z * 2f));
-            zoffset = Mathf.Clamp(ext * 1.5f, 1f, maxzo);
+            zoffset = Mathf.Clamp(rb.size.magnitude * 1.5f, 1f, maxzo);
             move_little = new Vector3(Mathf.Clamp(move_little.x, 0f - move_limit.x, move_limit.x), Mathf.Clamp(move_little.y, 0f - move_limit.y, move_limit.y), Mathf.Clamp(move_little.z, 0f - move_limit.z, move_limit.z));
             parent.position = move_little;
             dbg_drawCross(move_little);
             Bounds rb2 = parts[i].GetComponent<Renderer>().bounds;
-            float ext2 = Mathf.Max(rb2.extents.x * 2f, Mathf.Max(rb2.extents.y * 2f, rb2.extents.z * 2f));
-            zoffset = Mathf.Clamp(ext2 * 2.5f, 1f, maxzo);
+            zoffset = Mathf.Clamp(rb2.size.magnitude * 2.5f, 1f, maxzo);
             base.transform.SetParent(parent);
             Bounds rb3 = parts[i].GetComponent<Renderer>().bounds;
             Vector3 center = rb3.center;
             Vector3 scale = rb3.extents * 2f;
-            GetBestDirection(parts[i], center, scale);
-            // ? the yaw is derived from the framed part via Atan2-family helpers (FUN_023fcb94/cc70/cd38); reconstructed approximately.
-            finalrotY = 0f - Mathf.Atan2(center.x - move_little.x, center.z - move_little.z) * 57.29578f;
+            // Look at the part from the side where it is most open.
+            Vector3 dir = GetBestDirection(parts[i], center, scale);
+            finalrotY = 0f - Vector3.SignedAngle(Vector3.ProjectOnPlane(dir.normalized, Vector3.up), Vector3.forward, Vector3.up);
             tween_rotate_to_local(parent.gameObject, move_little, Quaternion.Euler(Mathf.Clamp(finalrotX, -50f, 50f), finalrotY, 0f), 0.5f);
             blinktime = Time.time + 0.5f;
             blinked = false;
@@ -3275,77 +3276,76 @@ public class cam3dmanager : MonoBehaviour
             {
                 Debug.Log(string.Format("[Tap] not painted: moved={0} rotated={1} tapWindowLeft={2:F2} multiTouchBlockLeft={3:F2} touches={4}", moved, rotated, t0_starttime - Time.time, touches_more - Time.time, touchcount_all));
             }
-        }
-        if (!scene_container.me.use1fingercontrol)
-        {
-            if (catch_end_touch && !blockTouch && started && !rotated && !moved && touchcount_all == 1)
+            else if (touchcount_all == 1)
             {
-                // ? tap -> set up a deferred paint ray (applied by tapcontrol_paint in Update).
+                // A tap paints once, when the finger is lifted. A touch on a button never gets here (blockTouch).
                 waspaintpointRay = GetComponent<Camera>().ScreenPointToRay(new Vector3(t0_pos_start.x, t0_pos_start.y, 0f));
                 needtopaintsmth = Time.time;
-                Debug.Log(string.Format("Paint {0}", Time.time));
-            }
-            if (touchcount_all == 1 && !rotated && !blockTouch)
-            {
-                if (!catch_move_touch)
+                if (scene_container.me.use1fingercontrol)
                 {
-                    panstart += Time.deltaTime;
-                    if (panstart > panstart_thres)
+                    tapcontrol_paint(true);
+                }
+                else
+                {
+                    // FixedUpdate paints it with tapcontrol_paint(false).
+                    Debug.Log(string.Format("Paint {0}", Time.time));
+                }
+            }
+        }
+        // Long press with one finger, in both control modes: the drag after it turns the model.
+        if (touchcount_all == 1 && !rotated && !blockTouch)
+        {
+            if (!catch_move_touch)
+            {
+                panstart += Time.deltaTime;
+                if (panstart > panstart_thres)
+                {
+                    nowpan = true;
+                    if (replace_pan_with_coloring && !rotated && !moved && lastpanpaint < Time.time)
                     {
-                        nowpan = true;
-                        if (replace_pan_with_coloring && !rotated && !moved && lastpanpaint < Time.time)
+                        // ? paint along the current touch ray; collect painted colliders.
+                        waspaintpointRay = GetComponent<Camera>().ScreenPointToRay(new Vector3(tch[0].position.value.x, tch[0].position.value.y, 0f));
+                        Physics.queriesHitBackfaces = false;
+                        lastpaintedcollider = new List<Collider>();
+                        if (Physics.Raycast(waspaintpointRay, out RaycastHit h1, 100f) && h1.collider != null && h1.collider.GetComponent<background_colored>() == null)
                         {
-                            // ? paint along the current touch ray; collect painted colliders.
-                            waspaintpointRay = GetComponent<Camera>().ScreenPointToRay(new Vector3(tch[0].position.value.x, tch[0].position.value.y, 0f));
-                            Physics.queriesHitBackfaces = false;
-                            lastpaintedcollider = new List<Collider>();
-                            if (Physics.Raycast(waspaintpointRay, out RaycastHit h1, 100f) && h1.collider != null && h1.collider.GetComponent<background_colored>() == null)
-                            {
-                                paintnow(h1);
-                                lastpaintedcollider.Add(h1.collider);
-                            }
-                            lastpanpaint = Time.time + 0.3f;
+                            paintnow(h1);
+                            lastpaintedcollider.Add(h1.collider);
                         }
+                        lastpanpaint = Time.time + 0.3f;
                     }
                 }
-                else if (nowpan)
+            }
+            else if (nowpan)
+            {
+                if (!replace_pan_with_coloring)
                 {
-                    if (!replace_pan_with_coloring)
+                    if (!rotate_pan)
                     {
-                        if (!rotate_pan)
-                        {
-                            finalrotX += t0_pos_delta.y * camspeedreal * scrDivide;
-                            finalrotY += t0_pos_delta.x * camspeedreal * scrDivide;
-                        }
-                        else
-                        {
-                            move_and_pan_act();
-                        }
+                        finalrotX += t0_pos_delta.y * camspeedreal * scrDivide;
+                        finalrotY += t0_pos_delta.x * camspeedreal * scrDivide;
                     }
                     else
                     {
-                        if (lastpanpaint < Time.time)
-                        {
-                            waspaintpointRay = GetComponent<Camera>().ScreenPointToRay(new Vector3(tch[0].position.value.x, tch[0].position.value.y, 0f));
-                            Physics.queriesHitBackfaces = false;
-                            if (Physics.Raycast(waspaintpointRay, out RaycastHit h2, 100f) && !lastpaintedcollider.Contains(h2.collider) && h2.collider != null && h2.collider.GetComponent<background_colored>() == null)
-                            {
-                                paintnow(h2);
-                                lastpaintedcollider.Add(h2.collider);
-                            }
-                            lastpanpaint = Time.time + 0.03f;
-                        }
-                        panmade = Time.time + 0.03f;
+                        move_and_pan_act();
                     }
                 }
+                else
+                {
+                    if (lastpanpaint < Time.time)
+                    {
+                        waspaintpointRay = GetComponent<Camera>().ScreenPointToRay(new Vector3(tch[0].position.value.x, tch[0].position.value.y, 0f));
+                        Physics.queriesHitBackfaces = false;
+                        if (Physics.Raycast(waspaintpointRay, out RaycastHit h2, 100f) && !lastpaintedcollider.Contains(h2.collider) && h2.collider != null && h2.collider.GetComponent<background_colored>() == null)
+                        {
+                            paintnow(h2);
+                            lastpaintedcollider.Add(h2.collider);
+                        }
+                        lastpanpaint = Time.time + 0.03f;
+                    }
+                    panmade = Time.time + 0.03f;
+                }
             }
-        }
-        else if (!rotated && !moved && touchcount_all == 1 && !started)
-        {
-            // ? one-finger-control mode: immediate tap paint.
-            waspaintpointRay = GetComponent<Camera>().ScreenPointToRay(new Vector3(t0_pos_start.x, t0_pos_start.y, 0f));
-            needtopaintsmth = Time.time;
-            tapcontrol_paint(true);
         }
         // ? finalrotX wrapped and clamped to +/-50 deg (anglelimit) via SIMD.
         finalrotX = Mathf.Clamp(finalrotX, -50f, 50f);
@@ -3366,6 +3366,8 @@ public class cam3dmanager : MonoBehaviour
         {
             goto reset;
         }
+        nowpan = false;
+        panstart = 0f;
         touchB.SetActive(true);
         touchB.transform.position = tch[1].position.value;
         panmade = Time.time + 0.03f;
