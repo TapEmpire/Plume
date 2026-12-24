@@ -1,19 +1,17 @@
 // Reconstructed for study from IL2CPP pseudo-C (decompiled/game/setcolorfromme_complicated.c); not the original source.
 // Declarations come from the metadata and are exact; method bodies are translated. "// ?" marks uncertain spots.
 // NOTE: the metadata interface list for this type (IDisposable, SmallXmlParser.IAttrList, ICryptoTransform, IEnumerable,
-//   IEquatable<string>, IEquatable<TimeZoneInfo.AdjustmentRule>) is Il2CppDumper interface-index garbage. The real runtime
-//   interfaces (per the vtable slots on the On* methods) are the UnityEngine.EventSystems pointer/drag handlers
-//   (IPointerEnterHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, and the OnPointerMove/
-//   OnPointerExit methods). They are omitted from the declaration because DummyDll models every EventSystems handler as
-//   ": IDisposable" and this class has no Dispose(), so declaring them would not compile. // ? interface-list discrepancy
-// NOTE: set_visuals / takemycolor / set_visuals_rect / takemycolor_rect contain heavily decompiler-mangled inlined
-//   Vector3/Quaternion math (NEON ops, discarded Quaternion.op_Multiply results, register aliasing). Control flow,
-//   side-effect order and the determinable scalar math are faithful; opaque geometry is marked "// ?".
+//   IEquatable<string>, IEquatable<TimeZoneInfo.AdjustmentRule>) is Il2CppDumper interface-index garbage. The handlers
+//   declared here come from the vtable slots: OnBeginDrag 4, OnDrag 5, OnEndDrag 6, OnPointerClick 7, OnPointerEnter 8.
+//   OnPointerMove and OnPointerExit have no slot, so they implement no interface.
+// NOTE: the rectangular layout (rectLayout, used by both pickers in the scene) is checked against the shipped machine
+//   code. The ring layout in set_visuals / takemycolor still has decompiler-mangled inlined Vector3/Quaternion math
+//   (NEON ops, discarded Quaternion.op_Multiply results, register aliasing); its opaque geometry is marked "// ?".
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class setcolorfromme_complicated : MonoBehaviour
+public class setcolorfromme_complicated : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler, IPointerEnterHandler
 {
     private Image myimage;
 
@@ -398,7 +396,6 @@ public class setcolorfromme_complicated : MonoBehaviour
         {
             Vector3 cur = point2dHue.position;
             float t = Mathf.Clamp01(hue / 360f);
-            // ? positions along the hue strip; the rect axes/offsets were mangled in the decompile
             point2dHue.position = new Vector3(hueRect.xMin + hueRect.width * t, hueRect.yMin + hueRect.height * 0.5f, cur.z);
             Rect svRect = screen_rect(satValRect);
             if (point2dSatVal != null)
@@ -406,7 +403,7 @@ public class setcolorfromme_complicated : MonoBehaviour
                 float v = Mathf.Clamp01(Mathf.Pow(value, 2.2f));
                 float s = Mathf.Clamp01(saturation);
                 Vector3 cur2 = point2dSatVal.position;
-                point2dSatVal.position = new Vector3(cur2.x + svRect.width * s, cur2.y + svRect.height * v, cur2.z); // ?
+                point2dSatVal.position = new Vector3(svRect.xMin + svRect.width * s, svRect.yMin + svRect.height * v, cur2.z);
                 return;
             }
         }
@@ -427,10 +424,10 @@ public class setcolorfromme_complicated : MonoBehaviour
             {
                 throw new System.NullReferenceException();
             }
-            float s = Mathf.Clamp01((pos.x - svRect.xMin) / svRect.width); // ?
-            float val01 = Mathf.Clamp01((pos.y - svRect.yMin) / svRect.height); // ?
+            float s = Mathf.Clamp01((pos.x - svRect.xMin) / svRect.width);
+            float val01 = Mathf.Clamp01((pos.y - svRect.yMin) / svRect.height);
             Vector3 cur = point2dSatVal.position;
-            point2dSatVal.position = new Vector3(svRect.xMin + svRect.width * s, svRect.yMin + svRect.height * val01, 1f); // ?
+            point2dSatVal.position = new Vector3(svRect.xMin + svRect.width * s, svRect.yMin + svRect.height * val01, cur.z);
             saturation = s;
             value = Mathf.Pow(val01, 0.4545454f);
         }
@@ -441,10 +438,10 @@ public class setcolorfromme_complicated : MonoBehaviour
             {
                 throw new System.NullReferenceException();
             }
-            float t = Mathf.Clamp01((pos.x - hueRect.xMin) / hueRect.width); // ?
+            float t = Mathf.Clamp01((pos.x - hueRect.xMin) / hueRect.width);
             hue = t * 360f;
             Vector3 cur = point2dHue.position;
-            point2dHue.position = new Vector3(hueRect.xMin + hueRect.width * t, hueRect.yMin + hueRect.height * 0.5f, 0f); // ?
+            point2dHue.position = new Vector3(hueRect.xMin + hueRect.width * t, hueRect.yMin + hueRect.height * 0.5f, cur.z);
             update_sv_texture();
         }
         if (cam3dmanager.me != null)

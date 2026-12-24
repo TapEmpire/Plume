@@ -2,14 +2,13 @@
 // Declarations come from the metadata and are exact; method bodies are translated. "// ?" marks uncertain spots.
 // NOTE: the metadata lists base types "MonoBehaviour, IDisposable", but IDisposable is Il2CppDumper interface-index
 //   garbage (the class has no Dispose()). The real runtime interface, per OnPointerClick's vtable slot, is
-//   UnityEngine.EventSystems.IPointerClickHandler; it is omitted from the declaration because DummyDll models that
-//   handler as ": IDisposable" and declaring it would require a Dispose() this class does not have. // ? interface-list discrepancy
+//   UnityEngine.EventSystems.IPointerClickHandler.
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UnityFigmaBridge.Runtime.UI;
 
-public class setcolorfrommesimple : MonoBehaviour
+public class setcolorfrommesimple : MonoBehaviour, IPointerClickHandler
 {
     // RVA 0x2336018
     public void do_setcolorfrommesimple()

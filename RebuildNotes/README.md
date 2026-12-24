@@ -79,11 +79,13 @@ Plume-specific steps and results:
 3. **SDKs and paid/third-party code** (Unity IAP, Services, Notifications, Adaptive Performance, Timeline,
    Coffee UIEffect, NativeGallery) are empty stubs; their features won't run.
 4. **Runtime fixes so far** (from play-testing; shims live in `Assets/RebuildShims/`, Editor-only):
-   - `EditorTouchSimulation.cs` — enables InputSystem `TouchSimulation` **and `MakeCurrent()`s** the simulated
-     Touchscreen so `Touchscreen.current` is non-null from frame 1. The game reads raw `Touchscreen.current`
+   - `EditorTouchSimulation.cs` — makes sure `Touchscreen.current` is non-null from frame 1. The game reads it raw,
      with no null-check (it assumes a phone), so the Editor (no touch device) NRE'd on frame 1 — `cam3dmanager.Update`
-     and the `model_menu_manager_2` startup preview path. TouchSimulation alone only becomes current on the first
-     mouse event, hence the explicit `MakeCurrent()`. Mouse drag/press now act as touch (rotate/pan/paint; single-touch).
+     and the `model_menu_manager_2` startup preview path. The shim adds a `TouchSimulation` component and calls
+     `MakeCurrent()` on its touchscreen, which would otherwise become current only on the first mouse event. It must not
+     use `TouchSimulation.Enable()`: when Play reloads the domain, the package switches that instance off again right
+     after the start, and the NRE is back. The Device Simulator has its own touchscreen, which is left alone. Mouse
+     drag/press act as touch (rotate/pan/paint; single-touch).
    - **`IAPManager.InitializePurchasing` guarded** — Unity IAP is stubbed, so `StandardPurchasingModule.Instance()`
      returns null and `builder.AddProduct` NRE'd. Added a `module == null` → return bail (IAP stays inert; harmless
      on device). Marked `// REBUILD:` in the file.
@@ -126,6 +128,8 @@ Plume-specific steps and results:
      and harsher. Against 24 unpainted previews shipped in the APK (`assets/previews/`), the average pixel difference
      fell from 24.3 to 6.9 (of 255), closer in all 24. `modelrender.renderTexture`, which the previews are drawn into,
      is back to the build's sRGB format (4; Unity had changed it to 8 in gamma). The textures' sRGB flags already match.
+     In the two PlumeAnd shaders the paint, background and glow colours are declared as `Color` again, as in the build.
+     AssetRipper had written `Vector`, which Unity doesn't convert in linear, so painted colours came out washed out.
      The game draws each model preview once and keeps it as a `.png` in the save folder, so previews saved before the
      switch keep the old look until those files are deleted.
    - **`[SerializeField]` restored on 24 private fields** — `cam3dmanager` (9), `MusicToggle` (4), `SaveToGalleryButton`
@@ -133,6 +137,16 @@ Plume-specific steps and results:
      used the code defaults: half-transparent message toasts, a music button that never changed its icon, other timings
      for the "magic" swing and a placeholder watermark on saved pictures. Compared field by field with AssetRipper's
      declarations (1293 fields in 153 scripts), nothing else is missing.
+   - **Colour picker works** — four losses in the decompile, each read back from the ARM64 code:
+     - `setcolorfromme_complicated` and `setcolorfrommesimple` had no EventSystems interfaces, so taps and drags never
+       reached them. The real ones follow from the vtable slots; Il2CppDumper's interface lists are garbage.
+     - `cam3dmanager.ColorFromHSV` takes the hue in degrees but passed it to `Color.HSVToRGB`, which expects 0–1, so
+       every picked colour was black. The same function sets the ambient light of the Night and Sunset presets, which
+       lost their sky and ground light.
+     - The marker in the colour field was placed relative to its last position instead of the field's corner.
+     - `sheet_swipe_close_i2`, which places the five sliding palette windows, had lost each window's own start position
+       and measured the panel where it had already been moved to. The main picker opened below the screen, and the two
+       palette libraries kept jumping by about 100 px.
 
    More may surface as play-testing continues (stubbed-Graphic fixes, the `// ?` spots).
 

@@ -148,29 +148,28 @@ public class sheet_swipe_close_i2 : MonoBehaviour
             growPos0[i] = grow[i].anchoredPosition;
             growSize0[i] = grow[i].sizeDelta;
         }
-        // ? this builds a transparent "swipe down zone" child carrying a `zone` drag handler. The
-        //   top/bottom-edge geometry (from panel/below anchoredPosition, rect and pivot) was heavily
-        //   register-lossy in decompilation; the structure is faithful but the Vector2 math is approximate.
+        // Builds a transparent "swipe down zone" child carrying a `zone` drag handler, from the panel's top edge
+        // down to the top edge of `below`. The geometry is checked against the shipped machine code.
         float panelTop = panel.anchoredPosition.y + panel.rect.height * (1f - panel.pivot.y);
         float zoneBottom;
         if (below != null)
         {
-            zoneBottom = below.anchoredPosition.y + below.rect.height * (1f - below.pivot.y); // ?
+            zoneBottom = below.anchoredPosition.y + below.rect.height * (1f - below.pivot.y);
         }
         else
         {
-            zoneBottom = panelTop - CloseDistance; // ?
+            zoneBottom = panelTop - CloseDistance;
         }
         GameObject go = new GameObject("swipe down zone", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(zone));
         RectTransform zoneRt = (RectTransform)go.transform;
         zoneRt.SetParent(base.transform, false);
         zoneRt.SetSiblingIndex(panel.GetSiblingIndex() + 1);
-        Vector2 anchor = panel.anchorMin; // ?
+        Vector2 anchor = panel.anchorMin;
         zoneRt.anchorMax = anchor;
         zoneRt.anchorMin = anchor;
         zoneRt.pivot = new Vector2(0.5f, 0.5f);
-        zoneRt.sizeDelta = new Vector2(panel.rect.width, panelTop - zoneBottom); // ?
-        zoneRt.anchoredPosition = new Vector2(panel.anchoredPosition.x, (panelTop + zoneBottom) * 0.5f); // ?
+        zoneRt.sizeDelta = new Vector2(panel.rect.width, panelTop - zoneBottom);
+        zoneRt.anchoredPosition = new Vector2(panel.anchoredPosition.x, (panelTop + zoneBottom) * 0.5f);
         go.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
         go.GetComponent<zone>().sheet = this;
     }
@@ -239,9 +238,9 @@ public class sheet_swipe_close_i2 : MonoBehaviour
         tablet_scale ts = GetComponent<tablet_scale>();
         if (ts != null)
         {
-            return ts.Offset;
+            return home + ts.Offset;
         }
-        return Vector2.zero;
+        return home;
     }
 
     // RVA 0x2313ECC
@@ -264,24 +263,24 @@ public class sheet_swipe_close_i2 : MonoBehaviour
         }
         else
         {
-            // ? lift/by are computed from panel world corners, rt.anchoredPosition, Home(), shrink,
-            //   Gap/Below and TopMargin/WideTopMargin; the exact arithmetic was register-lossy in decompilation.
+            // The panel's edges as they are with the window at its home position and without the current shrink.
+            // The arithmetic is checked against the shipped machine code.
             Vector3[] corners = new Vector3[4];
             panel.GetWorldCorners(corners);
-            Vector2 rtPos = rt.anchoredPosition;
-            Home();
-            float bottomEdge = corners[0].y - scaleY * shrink; // ?
-            lift = (scaleY * Gap + rowTop - bottomEdge) / scaleY; // ?
+            float moved = scaleY * (rt.anchoredPosition.y - Home().y);
+            float bottomEdge = corners[0].y - moved - scaleY * shrink;
+            float topEdge = corners[1].y - moved;
+            lift = (scaleY * Gap + rowTop - bottomEdge) / scaleY;
             parent.GetWorldCorners(corners);
             float topMargin = feel_tablet.wide ? WideTopMargin : TopMargin;
-            float maxLift = ((corners[1].y - scaleY * topMargin) - corners[1].y) / scaleY; // ?
+            float maxLift = (corners[1].y - scaleY * topMargin - topEdge) / scaleY;
             by = 0f;
             if (maxLift < lift)
             {
                 by = lift - maxLift;
                 lift = maxLift;
             }
-            by -= ((bottomEdge + scaleY * (by + lift)) - (corners[0].y + scaleY * -Below)) / scaleY; // ?
+            by -= ((bottomEdge + scaleY * (by + lift)) - (corners[0].y + scaleY * -Below)) / scaleY;
             stretch = true;
         }
         bool footerActive = false;
@@ -293,8 +292,7 @@ public class sheet_swipe_close_i2 : MonoBehaviour
         {
             Shrink(by, stretch, footerActive);
         }
-        Home();
-        basePos = new Vector2(by, 0.5f + lift); // ? basePos.x may also carry Home().x (lost in decompilation)
+        basePos = Home() + new Vector2(0f, lift);
         rt.anchoredPosition = new Vector2(basePos.x, basePos.y + offset);
     }
 
@@ -336,7 +334,7 @@ public class sheet_swipe_close_i2 : MonoBehaviour
         float top = (belowPos0.y - belowHalf) + by;
         if (footerUp)
         {
-            float minTop = belowH + footer.rect.height * 0.5f + FooterGap; // ?
+            float minTop = footer.anchoredPosition.y + footer.rect.height * 0.5f + FooterGap;
             if (top <= minTop)
             {
                 top = minTop;
@@ -354,7 +352,7 @@ public class sheet_swipe_close_i2 : MonoBehaviour
         Vector2 screenPoint = e.position;
         Camera cam = e.pressEventCamera;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPoint, cam, out Vector2 local);
-        // ? divisor read via rt.localScale.y (decompiler conflated it with e.position.y); clamped to avoid divide-by-zero
+        // in the window's own units; clamped to avoid divide-by-zero
         float scaleY = rt.localScale.y;
         return local.y / Mathf.Max(0.0001f, scaleY);
     }

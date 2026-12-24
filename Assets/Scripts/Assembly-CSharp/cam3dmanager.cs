@@ -681,10 +681,32 @@ public class cam3dmanager : MonoBehaviour
     // RVA 0x22EA348
     public static Color ColorFromHSV(float h, float s, float v, [Optional] float a)
     {
-        // ? Ghidra produced a garbled body (the SIMD return registers were lost); reconstructed from the name/signature.
-        Color c = Color.HSVToRGB(h, s, v);
-        c.a = a;
-        return c;
+        // h is in degrees, as ColorToHSV returns it. Checked against the shipped machine code.
+        if (s == 0f)
+        {
+            return new Color(v, v, v, a);
+        }
+        float sector = h / 60f;
+        int i = (int)sector;
+        float f = sector - (float)i;
+        float p = v * (1f - s);
+        float q = v * (1f - s * f);
+        float t = v * (1f - s * (1f - f));
+        switch (i)
+        {
+            case 0:
+                return new Color(v, t, p, a);
+            case 1:
+                return new Color(q, v, p, a);
+            case 2:
+                return new Color(p, v, t, a);
+            case 3:
+                return new Color(p, q, v, a);
+            case 4:
+                return new Color(t, p, v, a);
+            default:
+                return new Color(v, p, q, a);
+        }
     }
 
     // RVA 0x22EB5D8

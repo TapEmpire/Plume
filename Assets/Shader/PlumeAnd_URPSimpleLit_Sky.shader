@@ -2,14 +2,14 @@ Shader "PlumeAnd/URPSimpleLit_Sky"
 {
     Properties
     {
-        _Color ("Color", Vector) = (0.745283,0.745283,0.745283,0)
-        _Color_1 ("Color_1", Vector) = (0.745283,0.745283,0.745283,0)
+        _Color ("Color", Color) = (0.745283,0.745283,0.745283,0)
+        _Color_1 ("Color_1", Color) = (0.745283,0.745283,0.745283,0)
         _Metallic ("_Metallic", Float) = 0
         _Metallic_1 ("_Metallic_1", Float) = 0
         _Smoothness ("_Smoothness", Float) = 0
         _Smoothness_1 ("_Smoothness_1", Float) = 0
-        _Emission ("_Emission", Vector) = (0,0,0,0)
-        _Emission_1 ("_Emission_1", Vector) = (0,0,0,0)
+        _Emission ("_Emission", Color) = (0,0,0,0)
+        _Emission_1 ("_Emission_1", Color) = (0,0,0,0)
         _worldpoint ("_worldpoint", Vector) = (0,0,0,0)
         _emissionscale ("_emissionscale", Float) = 1
         [NoScaleOffset] _tsurface ("_tsurface", 2D) = "white" {}
