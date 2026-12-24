@@ -255,8 +255,7 @@ public class openmodel_screen_manager : MonoBehaviour
             railRect.anchoredPosition = new Vector2(0f, railCenter);
             if (tilesTitle != null)
             {
-                // ? x component was lost (shown as 0); kept as -colW*0.5
-                tilesTitle.anchoredPosition = new Vector2(-colW * 0.5f, (top - 15.5f) - railCenter);
+                tilesTitle.anchoredPosition = new Vector2(tilesTitle.sizeDelta.x * 0.5f - colW * 0.5f, (top - 15.5f) - railCenter);
             }
             foreach (Transform child in railRect)
             {

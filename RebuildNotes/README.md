@@ -165,6 +165,16 @@ Plume-specific steps and results:
        check for `material_default_set`, so that button gave every unpainted part a random colour, and so did every
        preview drawn from saved progress.
      - The search button (`help`) threw away the direction it had just computed and always turned the model the same way.
+   - **Palette stars and the finish page** — more losses in the decompile, each read back from the ARM64 code:
+     - `palette_library_element.CreateFavStar` had lost the minus sign of the margin, so the star hung over the card's
+       right side and was cut off. It now sits as far from the right edge as the first circle does from the left one.
+     - `unlock_card_fit_i2` made the Unlock button as wide as its card, right over the text. The button now fits its label,
+       and the texts end before it.
+     - `model_menu_manager_2.makebuttons` wrote into the six places under "More to color", which hold no text (hence the
+       NRE on the finish page), instead of making a card in each of them. It also stored the number of cards as the
+       purchase state, which would have built the list twice. `LockBadgeLook`, which draws the padlock on locked cards,
+       was never called and had the wrong place and background.
+     - In landscape, `openmodel_screen_manager.TilesGrid` placed the "More to color" heading left of its grid.
 
    More may surface as play-testing continues (stubbed-Graphic fixes, the `// ?` spots).
 

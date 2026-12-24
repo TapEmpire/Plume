@@ -191,14 +191,14 @@ public class palette_library_element : MonoBehaviour
         {
             return;
         }
-        // ? the layout math below (sizeDelta / anchoredPosition) was heavily register-garbled; it is a
-        //   best-effort reading. The object graph it builds (fav-star button + child star image) is clear.
+        // the star sits as far from the card's right edge as the first circle does from the left edge,
+        // on the height of the last circle
         RectTransform firstRect = paletteui_elements[0].rectTransform;
         RectTransform lastRect = paletteui_elements[paletteui_elements.Length - 1].rectTransform;
         Rect lastR = lastRect.rect;
         Vector2 lastAnchored = lastRect.anchoredPosition;
         Vector2 lastPivot = lastRect.pivot;
-        Vector2 firstAnchored = firstRect.anchoredPosition;
+        float margin = firstRect.anchoredPosition.x - firstRect.rect.width * firstRect.pivot.x;
 
         GameObject starContainer = new GameObject("fav star", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
         starContainer.layer = gameObject.layer;
@@ -209,8 +209,7 @@ public class palette_library_element : MonoBehaviour
         containerRect.anchorMin = new Vector2(1f, 1f);
         containerRect.pivot = new Vector2(0.5f, 0.5f);
         containerRect.sizeDelta = new Vector2(lastR.height * 1.1f, lastR.height * 1.1f);
-        // ? exact offset formula lost; positions the star to the side of the palette row.
-        containerRect.anchoredPosition = new Vector2(firstAnchored.x - starSize * 0.5f, lastAnchored.y + lastR.height * (0.5f - lastPivot.y));
+        containerRect.anchoredPosition = new Vector2(-margin - starSize * 0.5f, lastAnchored.y + lastR.height * (0.5f - lastPivot.y));
         starContainer.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
 
         GameObject star = new GameObject("star", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));

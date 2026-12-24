@@ -1,9 +1,6 @@
 // Reconstructed for study from IL2CPP pseudo-C (decompiled/game/unlock_card_fit_i2.c); not the original source.
 // Declarations come from the metadata and are exact; method bodies are translated. "// ?" marks uncertain spots.
-// NOTE: LateUpdate's pill/text layout arithmetic is heavily decompiler-mangled (register aliasing, many dropped
-//   get_rect/get_sizeDelta/get_anchoredPosition results). The guards, the text-change gate, the font-size writes,
-//   GetPreferredValues, the per-text loop and the Loc.FitTexts call are faithful; the exact placement math is a
-//   best reading marked "// ?".
+// NOTE: the pseudo-C of LateUpdate lost most of the layout arithmetic; it was read from the ARM64 code instead.
 using TMPro;
 using UnityEngine;
 
@@ -43,28 +40,37 @@ public class unlock_card_fit_i2 : MonoBehaviour
         lastText = label.text;
         label.fontSize = labelSize;
         RectTransform self = (RectTransform)base.transform;
-        float selfWidth = self.rect.width;
-        Vector2 preferred = label.GetPreferredValues(label.text);
-        // ? pill width/placement math is heavily mangled in the decompile; pill grows to fit the label plus padding
-        float pillWidth = Mathf.Max(selfWidth, preferred.x + padding + padding);
-        float pillX = selfWidth * 0.5f - edge - pillWidth * 0.5f; // ?
-        pill.sizeDelta = new Vector2(pillWidth, pill.sizeDelta.y); // ?
-        pill.anchoredPosition = new Vector2(pillX, pill.anchoredPosition.y); // ?
-        if (texts != null)
+        // the button grows with its label and moves left only when it would leave the card
+        float pillWidth = Mathf.Max(pill.rect.width, Mathf.Ceil(label.GetPreferredValues(label.text).x) + padding * 2f);
+        float pillX = Mathf.Min(pill.anchoredPosition.x, self.rect.width * 0.5f - edge - pillWidth * 0.5f);
+        pill.sizeDelta = new Vector2(pillWidth, pill.sizeDelta.y);
+        pill.anchoredPosition = new Vector2(pillX, pill.anchoredPosition.y);
+        // the texts keep their left edge and end before the button; the last one may grow down to the card's edge
+        float pillLeft = pillX - pillWidth * 0.5f;
+        float lowest = edge - self.rect.height * 0.5f;
+        for (int i = 0; i < texts.Length; i++)
         {
-            for (int i = 0; i < texts.Length; i++)
+            TMP_Text t = texts[i];
+            if (t == null)
             {
-                TMP_Text t = texts[i];
-                if (t == null)
-                {
-                    continue;
-                }
-                if (textSizes != null && i < textSizes.Length)
-                {
-                    texts[i].fontSize = textSizes[i];
-                }
-                // ? per-text rectTransform sizeDelta/anchoredPosition layout (left-to-right with 'gap' and 'edge') mangled in the decompile
+                continue;
             }
+            RectTransform rt = t.rectTransform;
+            if (textSizes != null && i < textSizes.Length)
+            {
+                t.fontSize = textSizes[i];
+            }
+            float left = rt.anchoredPosition.x - rt.rect.width * 0.5f;
+            float right = Mathf.Min(left + rt.rect.width, pillLeft - gap);
+            float top = rt.anchoredPosition.y + rt.rect.height * 0.5f;
+            float bottom = top - rt.rect.height;
+            if (i == texts.Length - 1)
+            {
+                float height = t.GetPreferredValues(t.text, right - left, 0f).y;
+                bottom = Mathf.Min(bottom, Mathf.Max(lowest, top - height));
+            }
+            rt.sizeDelta = new Vector2(right - left, top - bottom);
+            rt.anchoredPosition = new Vector2((left + right) * 0.5f, (top + bottom) * 0.5f);
         }
         Loc.FitTexts(base.transform, 0.7f);
     }

@@ -1149,7 +1149,7 @@ public class model_menu_manager_2 : MonoBehaviour
         {
             return;
         }
-        img.sprite = dh.rounded; // ? exact discover_home sprite uncertain (decompiler offset aliasing); a rounded background
+        img.sprite = dh.disc;
         img.color = new Color(0.15686275f, 0.11764706f, 0.09803922f, 0.5f);
         img.preserveAspect = false;
         RectTransform rt = (RectTransform)locked.transform;
@@ -1158,12 +1158,12 @@ public class model_menu_manager_2 : MonoBehaviour
         {
             return;
         }
-        rt.anchorMax = new Vector2(0f, 1f); // ? packed literal; x/y order ambiguous
+        rt.anchorMax = new Vector2(0f, 1f);
         rt.anchorMin = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(28f, 28f);
         rt.localScale = Vector3.one;
-        rt.anchoredPosition = new Vector2(-24f, -24f); // ? decompiler left a stray +0.098 (leaked colour channel) on x
+        rt.anchoredPosition = new Vector2(parent.rect.width - 24f, -24f);
         GameObject iconGo = new GameObject("icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         iconGo.layer = locked.gameObject.layer;
         RectTransform iconRt = (RectTransform)iconGo.transform;
@@ -1174,7 +1174,7 @@ public class model_menu_manager_2 : MonoBehaviour
         Image iconImg = iconGo.GetComponent<Image>();
         if (iconImg != null)
         {
-            iconImg.sprite = dh.icLock; // ? exact discover_home sprite uncertain; the lock icon
+            iconImg.sprite = dh.icLock;
             iconImg.color = Color.white;
             iconImg.raycastTarget = false;
         }
@@ -1879,22 +1879,39 @@ public class model_menu_manager_2 : MonoBehaviour
                         yoff += 1f;
                         col = 1;
                     }
+                    was_purchased = scene_container.me.purchased;
                 }
                 else if (oneline_recomendationsmenu_elements != null && slot < oneline_recomendationsmenu_elements.Length)
                 {
-                    // ? one-line recommendations reuse the pre-placed oneline_recomendationsmenu_elements
-                    //   (<>c__DisplayClass146_5 b__5/b__6 wire modelbutton_click on those elements)
-                    GameObject el = oneline_recomendationsmenu_elements[slot];
-                    el.GetComponentInChildren<TextMeshProUGUI>().text = modellib.folders[now_folder].models[now_model].name;
-                    LoadTexture(el.GetComponentInChildren<RawImage>(), now_folder, now_model, "", false, false);
+                    // the placed elements are only the places in the row; each card is made here and put into its place
+                    Transform place = oneline_recomendationsmenu_elements[slot].transform;
+                    GameObject ngo = Object.Instantiate(ModelButton, place.position, Quaternion.identity, place);
+                    ApplyContinueBadge(ngo, hasContinue && slot == 0, modellib.folders[now_folder].models[now_model]);
+                    LoadTexture(ngo.GetComponentInChildren<RawImage>(), now_folder, now_model, "", false, false);
                     bool locked = scene_container.me.purchased < 1 && !modellib.folders[now_folder].models[now_model].GetComponent<p_model_info>().canbefree;
-                    el.GetComponent<Button>().onClick.AddListener(delegate
+                    // <makebuttons>b__5 / b__6
+                    ngo.GetComponent<Button>().onClick.AddListener(delegate
                     {
-                        modelbutton_click(now_model, now_folder, el.GetComponent<Button>(), "", locked);
+                        modelbutton_click(now_model, now_folder, ngo.GetComponent<Button>(), "", locked);
                     });
+                    foreach (Button button in ngo.GetComponentsInChildren<Button>())
+                    {
+                        if (button.name == "heart frame")
+                        {
+                            button.gameObject.SetActive(false);
+                        }
+                        else if (button.name == "locked")
+                        {
+                            button.gameObject.SetActive(locked);
+                            if (locked)
+                            {
+                                LockBadgeLook(button);
+                            }
+                        }
+                    }
+                    placedbuttons.Add(ngo);
                 }
             }
-            was_purchased = count; // ? pseudo stores the slot count into was_purchased here
         }
         else if (challenge_menu)
         {
