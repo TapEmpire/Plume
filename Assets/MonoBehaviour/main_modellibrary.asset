@@ -1,0 +1,124 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d46c6dc649c2f5f57ad89f23aa31828c, type: 3}
+  m_Name: main_modellibrary
+  m_EditorClassIdentifier:
+  folders:
+  - name: Halloween
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: 'Spooky season is fun to be in so let''s bring some color to these Halloween-inspired but cute models '
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: a807ffb5caf332845b0d87746a74b71d, type: 2}
+    - {fileID: 1709254077376921, guid: fff059168865a3c478d7e180bbbae57b, type: 2}
+    - {fileID: 1709254077376921, guid: a4c7953ff8bd7df4fa9d9520a978534b, type: 2}
+    - {fileID: 1709254077376921, guid: e2cfcf50c69fd49449a390d4667b1ee8, type: 2}
+    - {fileID: 1709254077376921, guid: 875c3a912938417448c3592b28969a74, type: 2}
+  - name: Easy
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: A collection of simple, enchanting scenes designed for easy coloring. With just a few objects in each model, every image is cute, approachable and relaxing, inviting you to enjoy a moment of calm creativity.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: 67732067069ca5c44b9f39c2ccdd0dcb, type: 2}
+    - {fileID: 1709254077376921, guid: d5e5acf078efd8846920365b599c0091, type: 2}
+    - {fileID: 1709254077376921, guid: e8db9594e34182447b5dec34f5010d83, type: 2}
+    - {fileID: 1709254077376921, guid: 13dddf8bfbd811f4ea752d86ab2f54fc, type: 2}
+    - {fileID: 1709254077376921, guid: 5a82b267cda2db74e92c2e78527f97e8, type: 2}
+    - {fileID: 1709254077376921, guid: e43e6a33a51dd62489a467c5318b3661, type: 2}
+    - {fileID: 1709254077376921, guid: 7eb82f11d2008e1439a351e78932e0e8, type: 2}
+    - {fileID: 1709254077376921, guid: c0b5442fe2a2a854e853f43c9e5f6fd8, type: 2}
+    - {fileID: 1709254077376921, guid: a07f2ab844473cd4383fb094d666381c, type: 2}
+    - {fileID: 1709254077376921, guid: e25651bd932762e4ba406659f9184c75, type: 2}
+  - name: Rooms
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: Step into a world where every room tells a story — quiet, inviting, and waiting for your touch of color.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: d3d6964a8d3d89246942697f6fae3654, type: 2}
+    - {fileID: 1709254077376921, guid: 619489db264f7474f80c9d16c97f6588, type: 2}
+    - {fileID: 1709254077376921, guid: 9dbca6ccc9d0e1042bd94b177389e294, type: 2}
+    - {fileID: 1709254077376921, guid: 99ba9953634ba384fa9c5357c4d9631d, type: 2}
+    - {fileID: 1709254077376921, guid: 8b3b51ec6cedd884084dd8c3f1686579, type: 2}
+    - {fileID: 1709254077376921, guid: 93e88daa7e2285d42bfd1e1325347fed, type: 2}
+  - name: Shelves
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: Inspired by the calming, repetitive feeling of coloring mandalas, this collection brings that same relaxing experience into cozy, cute shelf scenes filled with tiny details.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: ea1e0995b330f804e951422f3da5f64c, type: 2}
+    - {fileID: 1709254077376921, guid: eba5fb8bdb56b43499ecd425636e10c7, type: 2}
+    - {fileID: 1709254077376921, guid: b3cdeded6d147a1498cba7aea0ac8c11, type: 2}
+    - {fileID: 1709254077376921, guid: 5b50a4e1c9f82154fadbadb4ce7fbe91, type: 2}
+    - {fileID: 1709254077376921, guid: cabe0bb3ac861b544a076aab34f3ba52, type: 2}
+    - {fileID: 1709254077376921, guid: 179ae5d113764804080445e863f9c762, type: 2}
+  - name: Tiny Nooks
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: Collection of miniature worlds, each crafted with its own dreamy personality and a hint of autumn. Made with love by <b>@simona.3d</b>
+    featuredImage: {fileID: 2800000, guid: 8e8f0553daa57084c9f7771441a7ad49, type: 3}
+    featuredImageUrl: https://www.instagram.com/simona.3d/
+    models:
+    - {fileID: 1709254077376921, guid: 1fc2c6428efe5c74e92ee854bb93e745, type: 2}
+    - {fileID: 1709254077376921, guid: 2bdda7b629423b4439bb48829ae3ea5e, type: 2}
+    - {fileID: 1709254077376921, guid: 9d51dfa4f1530dc439d1bb3266e146ca, type: 2}
+  - name: Outdoors
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: Discover peaceful outdoor escapes where nature and comfort meet. From sunlit beach to leafy hideaways, each place offers a calm retreat.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: 5ff6883f52bd6de4dbf22ab50743d01a, type: 2}
+    - {fileID: 1709254077376921, guid: fdc56e93324603f479922830201f80b6, type: 2}
+    - {fileID: 1709254077376921, guid: cc0e085e2d23e204eae56319c99cff4c, type: 2}
+    - {fileID: 1709254077376921, guid: 0fd1261fce82435429ce58714e810592, type: 2}
+    - {fileID: 1709254077376921, guid: 6ec815e76a69eab42b4ea79892489638, type: 2}
+  - name: Buildings
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: From fairytale houses to charming cafés, each scene carries a touch of magic and warmth. These whimsical places invite you to slow down, explore, and bring their stories to life with color.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: 5980f0e2c3da04d4aad624b6015e57f1, type: 2}
+    - {fileID: 1709254077376921, guid: 059a74c7ab15f764191311a2d5b01eed, type: 2}
+    - {fileID: 1709254077376921, guid: 81bb39fe69115c3488151c92ee48f637, type: 2}
+    - {fileID: 1709254077376921, guid: f22e5baa2495df04e8a3fc2de55ce168, type: 2}
+  - name: Characters
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: Color a collection of cute and lovable characters, then watch them come alive with charming animations. Every finished creation has its own little personality.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: 38f4b2f06f03f1145a9e58e19b6a8078, type: 2}
+    - {fileID: 1709254077376921, guid: 11974c41d217daf4f9033d2ad97f4a5e, type: 2}
+    - {fileID: 1709254077376921, guid: b4f17e2ab05c1ed42875d65e78ca6dc2, type: 2}
+    - {fileID: 1709254077376921, guid: f9f5a53e9369ea64ab69f86c0837443b, type: 2}
+  - name: Transport
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: A lively collection full of motion and fun, designed to spark your creativity. Each scene is detailed waiting for you to bring energy, joy, and a personal touch to every ride.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: 01e11eb786cdd6e41b66a6c18f1a139c, type: 2}
+    - {fileID: 1709254077376921, guid: 50cdd03ebe258444fb10dee3a1530900, type: 2}
+    - {fileID: 1709254077376921, guid: 66abeb4a012643447baaaa8a58566dd6, type: 2}
+    - {fileID: 1709254077376921, guid: 43f4c1d10f8e8f44c8a5cb85a5f80164, type: 2}
+  - name: Challenge
+    icon: {fileID: 2800000, guid: 1b87c44d8095f6b41a70b5ed50db9341, type: 3}
+    description: Huge scenes packed with tiny details, for when you want a real coloring adventure.
+    featuredImage: {fileID: 0}
+    featuredImageUrl:
+    models:
+    - {fileID: 1709254077376921, guid: 231c54c73e59c7446b3540ac5c32b177, type: 2}
+    - {fileID: 1709254077376921, guid: b9b0606839ab93a4798a4fe2a5a92758, type: 2}

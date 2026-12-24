@@ -1,0 +1,154 @@
+# Plume 3D: rebuilt Unity project (private study) — game code reconstructed
+
+This is the Plume analogue of [BlockSplat's rebuilt project](../../BlockSplat/Unity/RebuildNotes/README.md), built the
+same way from `com.plumeplus.plume` 1.12 (versionCode 19). It is **not** the original project; don't publish or
+ship it. Source build and dumps are in `External/Plume_Build/` and `External/Plume_ghidra/` (both git-ignored).
+
+> **Relocated.** This project was moved out of the BlockSplat pipeline repo into its own folder
+> (`shady-room/Plume`). Its original reverse-engineering data now lives under `./External/`; the build
+> pipeline, `tools/` and the sister `Unity/` (BlockSplat) project referenced below are in the sibling
+> `../BlockSplat` repo.
+
+**Status: game code reconstructed; compiles clean; runtime not yet tested.** The project opens in Unity and
+compiles with **0 errors** against the real engine/render packages (URP/UGUI/TextMeshPro). All 108 game+meta
+classes are now the **reconstructed C#** from the IL2CPP dump (no longer empty stubs), swapped in over the
+AssetRipper stubs with their `.meta` GUIDs kept. It has NOT been run/played yet: expect runtime fixes and shims
+(see "Known gaps and what's left"). Third-party/SDK code stays stubbed.
+
+**Open:**
+1. Use Unity **6000.3.19f1** (the build itself is 6000.3.11f1; opening in 19f1 is a same-line patch upgrade).
+   In Unity Hub, Add project from disk and select this folder.
+2. Open `Assets/Scenes/LoadingScene.unity` (the boot scene; `SampleScene.unity` is the other scene).
+3. Press Play. The boot path (`LoadingScene` → `SampleScene`) is reconstructed, but runtime behaviour is
+   untested — watch the Console for exceptions (the `// ?` spots and the known gaps below).
+4. Keep Edit → Project Settings → Editor → "When entering Play Mode" on **Reload Domain and Scene** (AssetRipper
+   exports it set to skip domain reload; see BlockSplat's notes for why that matters).
+
+## How this was built
+
+The pipeline and the general procedure are in [tools/unity_rebuild/README.md](../../BlockSplat/tools/unity_rebuild/README.md).
+Plume-specific steps and results:
+
+| Step | Result |
+|---|---|
+| Unzip APK | `base.apk` → `assets/bin/Data`; `split_config.arm64_v8a.apk` → `lib/arm64-v8a` (6 `.so`) |
+| AssetRipper 2.0.0 export | `External/Plume_AssetRipper/ExportedProject`, 6231 assets, 2 scenes |
+| `assets` + `shaders` phases | `External/Plume_Build/`: 333 textures, 209 sprites, 69 audio, 15 fonts, 7 text; **4 custom shaders** kept as GLSL |
+| Packages | [setup_project_plume.py](../../BlockSplat/tools/unity_rebuild/setup_project_plume.py): **5 Unity registry packages** added (ugui 2.0.0, URP 17.3.0, Input System 1.19.0, Newtonsoft 3.2.2, Test Framework 1.6.0). All registry — **no git packages** (unlike BlockSplat). **19 stub DLLs removed** (saved in `stub_guids.json`). |
+| TMP Essential Resources | unpacked from the editor's built-in `com.unity.ugui` package (37 files) |
+| Sprite padding | [restore_sprite_padding.py](../../BlockSplat/tools/unity_rebuild/restore_sprite_padding.py): **85 sprites** restored to the build's margins, 120 already matched |
+| First Unity open | 48 packages resolved in 11 s; **0 compile errors** |
+| `remap_refs.py` | **5937 script refs remapped in 155 files, 0 unresolved** (UGUI 4920, TMP 658, URP 345, Input System 14); **42 dummy shaders → real URP/TMP shaders** (59 material refs); 8 dummies kept, 3 tinted |
+| Second Unity open | **0 compile errors**, no missing-script errors, `Assembly-CSharp.dll` builds |
+
+## How Plume differs from BlockSplat
+
+- **Different library stack.** No VContainer, UniTask, UniRx, BakingSheet or DOTween. Plume's tween library is
+  `DigitalRuby.Tween`, compiled into Assembly-CSharp (so it is reconstructed/stubbed as game C#, not a package).
+- **The SDKs here are Unity's own:** Unity IAP / Purchasing, Unity Services Core, Mobile Notifications (Android),
+  Adaptive Performance (+ Google Android provider), Timeline. All left as stubs.
+- **Third-party UI libraries with open-source packages** (Coffee UIEffect, NativeGallery, Unity Figma Bridge)
+  are left as stubs for now; they can be added as real packages later.
+- **Boot scene is `LoadingScene`** (BlockSplat's was `TSPreloadScene`).
+- **Only 4 custom shaders** to port (BlockSplat had 23 used).
+
+## Pieces that exist only in the rebuild
+
+- `RebuildNotes/stub_guids.json` — GUIDs of the 19 stub DLLs that were deleted (so `remap_refs.py` could
+  repoint references into them at the real package scripts).
+- `RebuildNotes/remap_report.json` — what `remap_refs.py` changed.
+
+## Known gaps and what's left (to reach "playable")
+
+1. **Game logic — reconstructed, runtime-untested.** All 108 game+meta classes in `Assets/Scripts/Assembly-CSharp/`
+   are now the reconstructed C# from `External/Plume_Build/il2cpp_dump/reconstructed_cs/` (generated 2026-12-23 via
+   `tools/reconstruct/BRIEF_plume.md`, 9 agents; swapped in over the AssetRipper stubs, `.meta` GUIDs kept). They
+   compile with 0 errors in Unity but have **not been run**. ~345 `// ?` markers flag uncertain spots (mostly
+   SIMD/geometry-heavy camera, gesture and layout math). Data/fidelity gaps still needing runtime fixups:
+   `HapticService` vibration patterns and `SaveToGalleryButton` watermark constants (rodata placeholders),
+   `Loc.Grow` (~780 lines, register-garbled — stubbed to `0f`, may affect text auto-sizing).
+   (`heart_color_randomizer`'s palette was recovered from rodata — see "Fixes applied".) Likely original bugs flagged in place:
+   `cam3dmanager.set_user_metal` writes `user_gloss`; `parameter_lerper` material read/write name mismatch
+   (`_Smoothness` vs `_Smoothness_1`); `tablet_scale` phone/tablet fields swapped; `AppUpdateChecker` update-prompt
+   branch dropped. The reconstruction brief and batch generator are in `tools/reconstruct/`.
+2. **Custom shaders.** The two **PlumeAnd** shaders are now ported to URP HLSL and compile (see "Fixes applied"):
+   `PlumeAnd/URPSimpleLit` (the 3D model, `model_vc.mat`) and `URPSimpleLit_Sky` (the sky). Still dummies
+   (flat white / tinted, kept by `remap_refs.py`): the **Shader Graph** shaders — `Shader Graphs/painted_vc`,
+   `look_Through`, `look_Through_no`, `sprite_hsv`, `painted_vc_lightbeam` — whose source was not captured as
+   GLSL, plus `Hidden/UI/Default (UIEffect)`. The two **Figma** shaders are also dummies but unused (0 materials),
+   so left alone; if Figma-imported UI is ever enabled, add the real Unity Figma Bridge package (it ships them).
+3. **SDKs and paid/third-party code** (Unity IAP, Services, Notifications, Adaptive Performance, Timeline,
+   Coffee UIEffect, NativeGallery, Figma Bridge) are empty stubs; their features won't run.
+4. **Runtime fixes so far** (from play-testing; shims live in `Assets/RebuildShims/`, Editor-only):
+   - `EditorTouchSimulation.cs` — enables InputSystem `TouchSimulation` **and `MakeCurrent()`s** the simulated
+     Touchscreen so `Touchscreen.current` is non-null from frame 1. The game reads raw `Touchscreen.current`
+     with no null-check (it assumes a phone), so the Editor (no touch device) NRE'd on frame 1 — `cam3dmanager.Update`
+     and the `model_menu_manager_2` startup preview path. TouchSimulation alone only becomes current on the first
+     mouse event, hence the explicit `MakeCurrent()`. Mouse drag/press now act as touch (rotate/pan/paint; single-touch).
+   - **`IAPManager.InitializePurchasing` guarded** — Unity IAP is stubbed, so `StandardPurchasingModule.Instance()`
+     returns null and `builder.AddProduct` NRE'd. Added a `module == null` → return bail (IAP stays inert; harmless
+     on device). Marked `// REBUILD:` in the file.
+   - **DigitalRuby.Tween reconstructed** — the thirdparty tween library was an empty stub, so `GameObjectTweenExtensions.Tween(...)`
+     returned null and `.ContinueWith(...)` NRE'd (`cam3dmanager.tween_bouncescale`, and everywhere tweens are used).
+     Reconstructed 10 classes into `Assets/Scripts/Assembly-CSharp/DigitalRuby/Tween/` (`.meta` GUIDs kept; record in
+     `reconstructed_cs/DigitalRuby.Tween/`): `TweenFactory`/`GameObjectTweenExtensions`/`TweenScaleFunctions` + typed
+     ctors from the pseudo-C, and the generic `Tween<T>` base + lerp funcs from the library's known MIT contract.
+
+   - **IAP purchase surface guarded** — `BuySubscription` and the two private subscription-sync methods now
+     bail via `IsInitialized()` (the price getters and `RestorePurchases` already did in the original), so a
+     paywall / Buy / Restore tap stays inert instead of NRE-ing on the null `StoreController`.
+   - **File-handle leaks fixed** — `p_model_info.loadinternalprogressdata` (`File.CreateText`) and
+     `palette_library_user.loadinternalprogressdata` (`File.Create`) left the just-created JSON file open (the
+     decompiler dropped the `Dispose`), causing `IOException: Sharing violation` on the next save (hit via
+     `cam3dmanager.OnApplicationFocus`). Added `.Dispose()`. These were the only two undisposed file handles in
+     the game code.
+
+   More may surface as play-testing continues (stubbed-Graphic fixes, the `// ?` spots).
+
+## Fixes applied after the AssetRipper export
+
+- **Backslash in a mesh filename.** AssetRipper exported a mesh whose name contains a backslash as
+  `Assets/Mesh/gvoad\.005.asset` (+ `.meta`). Unity's AssetDatabase refuses backslashes in a file path
+  ("…will be ignored"), so the mesh and anything referencing it were dropped. Fixed by renaming the file and
+  its `.meta` to `gvoad_.005.asset`, keeping the GUID (`a0d21dbc6ac1b604fba6b72c26a8bf29`), so the two
+  GUID-based references (incl. `GameObject/R_flower_shop.prefab`) still resolve. Done in both this project and
+  `External/Plume_AssetRipper`. The backslash left in the `m_Name` string of the mesh and of a GameObject in
+  that prefab is harmless — Unity only rejects backslashes in file paths, not in object names.
+- Not a problem: several asset files use `|` in their names (`metarig|idle.anim`, `branch|leaf|Dupli|33.002.asset`,
+  …). Unity imported these without complaint in every batch open, so they were left as-is.
+- **`heart_color_randomizer` palette recovered.** The ctor loads 11 `Color` constants via NEON from rodata
+  (`_DAT_00e0XXXX`; ELF VA = Ghidra addr − 0x100000; each a 16-byte r,g,b,a block). Read out of `libil2cpp.so`
+  and written into the `colors[]` initializer (project copy and `reconstructed_cs/`). A coherent pastel set + white;
+  the heart button now cycles real colours instead of transparent black.
+- **Two custom shaders ported** (per `tools/unity_rebuild/SHADER_PORT_BRIEF.md`). `PlumeAnd/URPSimpleLit` (3D model)
+  and `PlumeAnd/URPSimpleLit_Sky` (sky) were translated from the shipped GLSL to single-file URP HLSL — custom
+  stylized lighting with a `_worldpoint` paint-reveal blend (`_Color`↔`_Color_1`), ForwardLit + ShadowCaster
+  passes; the model reads game-set globals `_CustomShadowMap`/`_CustomShadowMatrix` (driven by `ModelShadowCacher`;
+  default white → no-shadow fallback). Installed over the dummy `.shader` files with their `.meta` GUIDs kept, so
+  `model_vc.mat` and the sky material keep their references. Batch-compile on Metal: **0 shader errors**.
+  (`ColorMask 15` copied from the dump was corrected to `ColorMask RGBA` — ShaderLab rejects a numeric mask.)
+
+- **TMP SDF font atlases re-imported linear + uncompressed.** AssetRipper exported the 16 TMP SDF atlas
+  textures (Poppins/Inter/Montserrat, the `Resources/locfonts` CJK/Arabic/Cyrillic fallbacks, and LiberationSans)
+  with `sRGBTexture: 1` and `textureCompression: 2`. Both corrupt a signed-distance field — sRGB gamma-shifts the
+  stored distances and block compression destroys the gradients — so glyphs rendered damaged. Set both to `0` on
+  each atlas `.meta` (found via each TMP font asset's `m_AtlasTextures`); Unity reimports them on focus. That fixed
+  the **prebaked** glyphs. A follow-up was needed for the **dynamic** glyphs (the fonts are `AtlasPopulationMode: 1`):
+  the atlas imported as RGBA32, but the SDF is in the **alpha channel only** (RGB=0) and TMP's runtime glyph writer
+  uses **Alpha8**, so newly-rasterized glyphs came out damaged/missing and multi-atlas overflow pages (Alpha8)
+  rendered differently. Fixed by forcing `textureFormat: 1` (Alpha8), `overridden: 1` on each atlas — matches the
+  alpha-channel SDF and TMP's dynamic format, so prebaked and runtime glyphs now agree. Source TTF/OTF were fine
+  (`includeFontData: 1`, GUIDs match). (Editor fix via DefaultTexturePlatform; set per-platform for an actual build.)
+  - **Cleared the stale dynamic seed.** The fonts are dynamic with `m_ClearDynamicDataOnBuild: 1`, so a device
+    build wipes the baked tables and rebuilds the atlas from the TTF at runtime — but the Editor (not a build)
+    used AssetRipper's frozen partial snapshot verbatim. The Poppins family carried ~20-glyph seeds whose
+    glyph/used-rect bookkeeping was inconsistent, so runtime-added glyphs (e.g. `M` in "Menu" → "enu") landed
+    wrong or vanished. Fix: emptied `m_GlyphTable`/`m_CharacterTable`/`m_UsedGlyphRects` and reset
+    `m_FreeGlyphRects` to one full-atlas rect on all 14 dynamic font assets (backup in scratchpad), so TMP
+    rebuilds cleanly from the TTF like the device build. Inter/Montserrat/locfonts/LiberationSans already had
+    empty seeds (clean-dynamic) and rendered fine — which confirms dynamic rasterization works in the Editor.
+
+## Known-benign
+
+- Unity logs a duplicate-hint-path warning for `Assets/Plugins/UnityEngine.AdaptivePerformanceModule.dll`: the
+  engine ships that module, so Unity ignores the stub. Harmless; left in place so no reference breaks.
