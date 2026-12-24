@@ -114,8 +114,10 @@ Plume-specific steps and results:
   GUID-based references (incl. `GameObject/R_flower_shop.prefab`) still resolve. Done in both this project and
   `External/Plume_AssetRipper`. The backslash left in the `m_Name` string of the mesh and of a GameObject in
   that prefab is harmless — Unity only rejects backslashes in file paths, not in object names.
-- Not a problem: several asset files use `|` in their names (`metarig|idle.anim`, `branch|leaf|Dupli|33.002.asset`,
-  …). Unity imported these without complaint in every batch open, so they were left as-is.
+- **`|` in four asset filenames.** Two clips and two meshes (`metarig|idle.anim`, `branch|leaf|Dupli|33.002.asset`,
+  …) had `|` in their names. Unity accepts that but Windows does not, so the repo could not be checked out there.
+  Renamed `|` → `_` together with their `.meta` files, keeping the GUIDs, so every reference still resolves. The
+  `|` left in `m_Name` strings is harmless. Done in this project only, not in `External/Plume_AssetRipper`.
 - **`heart_color_randomizer` palette recovered.** The ctor loads 11 `Color` constants via NEON from rodata
   (`_DAT_00e0XXXX`; ELF VA = Ghidra addr − 0x100000; each a 16-byte r,g,b,a block). Read out of `libil2cpp.so`
   and written into the `colors[]` initializer (project copy and `reconstructed_cs/`). A coherent pastel set + white;
