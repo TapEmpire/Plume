@@ -2,6 +2,7 @@
 // Declarations come from the metadata and are exact; method bodies are translated. "// ?" marks uncertain spots.
 using UnityEngine;
 
+// Prefixes, per the original tooltips: t_ = phone (телефон), p_ = tablet (планшет), w_ = wide screen, instead of t_.
 public class tablet_scale : MonoBehaviour
 {
     public float t_scale = 1f;
@@ -25,15 +26,14 @@ public class tablet_scale : MonoBehaviour
     public Vector2 Offset
     {
         // RVA 0x2337868
-        // ? the decompiler produced no usable body here (it returned (Vector2)this); the real getter only
-        //   reads feel_tablet.wearetablet/wide and returns one of t_offset/p_offset/w_offset. Selection inferred.
+        // The decompiler produced no usable body here; the selection is read from the ARM64 code.
         get
         {
-            if (feel_tablet.wide)
+            if (feel_tablet.wearetablet)
             {
-                return w_offset;
+                return p_offset;
             }
-            return feel_tablet.wearetablet ? t_offset : p_offset;
+            return feel_tablet.wide ? w_offset : t_offset;
         }
     }
 
@@ -62,7 +62,6 @@ public class tablet_scale : MonoBehaviour
         {
             return;
         }
-        // ? names look swapped: tablet picks p_scale (field 0x24), phone picks t_scale (field 0x20)
         float s = feel_tablet.wearetablet ? p_scale : t_scale;
         rt.localScale = new Vector3(s, s, s);
         // ? the decompiler lost the Vector2 returned by Offset (it reused the scale register); the real

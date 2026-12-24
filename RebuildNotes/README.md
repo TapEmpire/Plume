@@ -69,7 +69,7 @@ Plume-specific steps and results:
    `Loc.Grow` (~780 lines, register-garbled — stubbed to `0f`, may affect text auto-sizing).
    (`heart_color_randomizer`'s palette was recovered from rodata — see "Fixes applied".) Likely original bugs flagged in place:
    `cam3dmanager.set_user_metal` writes `user_gloss`; `parameter_lerper` material read/write name mismatch
-   (`_Smoothness` vs `_Smoothness_1`); `tablet_scale` phone/tablet fields swapped; `AppUpdateChecker` update-prompt
+   (`_Smoothness` vs `_Smoothness_1`); `AppUpdateChecker` update-prompt
    branch dropped. The reconstruction brief and batch generator are in `tools/reconstruct/`.
 2. **Custom shaders.** The two **PlumeAnd** shaders are now ported to URP HLSL and compile (see "Fixes applied"):
    `PlumeAnd/URPSimpleLit` (the 3D model, `model_vc.mat`) and `URPSimpleLit_Sky` (the sky). Still dummies
@@ -102,6 +102,17 @@ Plume-specific steps and results:
      decompiler dropped the `Dispose`), causing `IOException: Sharing violation` on the next save (hit via
      `cam3dmanager.OnApplicationFocus`). Added `.Dispose()`. These were the only two undisposed file handles in
      the game code.
+
+   - **Top offset of the main screens and settings fixed** — `discover_home.ExtraTop` (the extra inset for notches,
+     shared by home, randomiser, My works, the model screen, settings and the coloring header) had lost the
+     `Screen.safeArea` registers in the decompile and counted most of the screen width as an inset, so those screens
+     started about a third of the way down. The arithmetic is now read from the ARM64 code. Same source, same pass:
+     `tablet_scale.Offset` had the phone and tablet offsets swapped (`t_` = phone/телефон, `p_` = tablet/планшет, per
+     the original tooltips), and `window_fit_i2.Awake` lacked the two assignments that keep popup contents at phone
+     scale on tablets.
+   - **The Game view shows the tablet layout.** `feel_tablet` treats a screen of 7 inches or more as a tablet, and in
+     the Game view it reads the Mac's dpi, so phone resolutions count as tablets. Use the Device Simulator to see the
+     phone layout.
 
    More may surface as play-testing continues (stubbed-Graphic fixes, the `// ?` spots).
 

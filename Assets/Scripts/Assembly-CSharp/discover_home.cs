@@ -493,28 +493,18 @@ public class discover_home : MonoBehaviour
     // RVA 0x22D8F9C
     public static float ExtraTop(RectTransform parent, float k)
     {
-        // ? Notch / safe-area top inset converted into design units. The decompiler lost most of the
-        //   Screen.safeArea component registers, so the exact arithmetic here is a reconstruction.
+        // Notch / safe-area top inset converted into design units. The decompiler lost the Screen.safeArea
+        // registers, so this arithmetic is read from the ARM64 code. In portrait the side insets count at 80%.
         float result = 0f;
         if (Screen.height > 0 && parent != null)
         {
             Rect safe = Screen.safeArea;
-            float v = k;
             float side = 0f;
             if (Screen.width < Screen.height)
             {
-                side = Screen.width - (safe.x + v);
-                if (v <= side)
-                {
-                    v = side;
-                }
-                side = v * 0.8f;
+                side = Mathf.Max(safe.x, Screen.width - (safe.x + safe.width)) * 0.8f;
             }
-            v = Screen.height - (safe.y + safe.height);
-            if (v <= side)
-            {
-                v = side;
-            }
+            float v = Mathf.Max(Screen.height - (safe.y + safe.height), side);
             if (DebugSafeTopPx >= 0f)
             {
                 v = DebugSafeTopPx;

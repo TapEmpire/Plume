@@ -42,8 +42,9 @@ public class window_fit_i2 : MonoBehaviour
             }
             else
             {
-                // ? else-branch performs decompiler-mangled direct writes to tablet_scale's internal fields
-                //   (offsets 0x18/0x1c/0x20); the exact semantics are not recoverable and the fields are private.
+                // The window is scaled as a whole, so its children keep their phone scale and offset on tablets.
+                scale.p_scale = scale.t_scale;
+                scale.p_offset = scale.t_offset;
             }
         }
     }
