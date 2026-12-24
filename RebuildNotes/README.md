@@ -111,9 +111,12 @@ Plume-specific steps and results:
      `tablet_scale.Offset` had the phone and tablet offsets swapped (`t_` = phone/телефон, `p_` = tablet/планшет, per
      the original tooltips), and `window_fit_i2.Awake` lacked the two assignments that keep popup contents at phone
      scale on tablets.
-   - **The Game view shows the tablet layout.** `feel_tablet` treats a screen of 7 inches or more as a tablet, and in
-     the Game view it reads the Mac's dpi, so phone resolutions count as tablets. Use the Device Simulator to see the
-     phone layout.
+   - **Phone sizes always get the phone layout** (not in the original, marked `// REBUILD:`). `feel_tablet` treats a
+     screen of 7 inches or more as a tablet, and in the Game view it reads the Mac's dpi. There 1080x2280 counted as a
+     9.9 inch tablet, and the whole UI came out at half size, with the bottom bar over half of the width. A screen of
+     9:16 or narrower now never counts as a tablet, whatever its dpi, so the bar fills the width on every upright phone,
+     in the Game view and on a device. Wider screens still go by the original rule. To see the tablet layout, add a
+     tablet size (e.g. 1536x2048) to the Game view's list.
 
    - **Figma shapes draw again** — `FigmaImage` (570 of them: rounded panels, buttons, popup and settings
      backgrounds, picture frames; the home model previews are created in code) came from the stub
