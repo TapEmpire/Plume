@@ -19,12 +19,16 @@ public class MusicToggle : MonoBehaviour
 
     private Coroutine waitCoroutine;
 
+    [SerializeField]
     private Button musicButton;
 
+    [SerializeField]
     private Sprite musicOnSprite;
 
+    [SerializeField]
     private Sprite musicOffSprite;
 
+    [SerializeField]
     private float fadeDuration = 1f;
 
     private bool isFading;

@@ -38,26 +38,36 @@ public class SaveToGalleryButton : MonoBehaviour
 
     private const int watermark_layer = 5;
 
+    [SerializeField]
     private int outputWidth = 1080;
 
+    [SerializeField]
     private int outputHeight = 1350;
 
+    [SerializeField]
     private string albumName = "Plume 3D";
 
+    [SerializeField]
     private int frameThickness = 36;
 
+    [SerializeField]
     private int frameBottomThickness = 130;
 
+    [SerializeField]
     private Color frameColor = new Color(1f, 1f, 1f, 1f);
 
+    [SerializeField]
     private TMP_FontAsset watermarkFont;
 
+    [SerializeField]
     private string watermarkText = "<i>made with love in <b>Plume 3D</b></i>";
 
     // ? watermarkFontSize and watermarkTextColor.r/g/b come from an unrecoverable rodata constant (_DAT_00e00ae0);
     //   only watermarkTextColor.a (= 1) was recoverable. Placeholders below are flagged.
+    [SerializeField]
     private float watermarkFontSize = 36f;
 
+    [SerializeField]
     private Color watermarkTextColor = new Color(0.5f, 0.5f, 0.5f, 1f);
 
     private bool saving;

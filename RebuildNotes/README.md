@@ -21,8 +21,8 @@ AssetRipper stubs with their `.meta` GUIDs kept. It has NOT been run/played yet:
 2. Open `Assets/Scenes/LoadingScene.unity` (the boot scene; `SampleScene.unity` is the other scene).
 3. Press Play. The boot path (`LoadingScene` → `SampleScene`) is reconstructed, but runtime behaviour is
    untested — watch the Console for exceptions (the `// ?` spots and the known gaps below).
-4. Keep Edit → Project Settings → Editor → "When entering Play Mode" on **Reload Domain and Scene** (AssetRipper
-   exports it set to skip domain reload; see BlockSplat's notes for why that matters).
+4. Keep Edit → Project Settings → Editor → "When entering Play Mode" on **Reload Domain and Scene**. It is set that
+   way now; AssetRipper exports it set to skip both (see BlockSplat's notes for why that matters).
 
 ## How this was built
 
@@ -65,7 +65,7 @@ Plume-specific steps and results:
    `tools/reconstruct/BRIEF_plume.md`, 9 agents; swapped in over the AssetRipper stubs, `.meta` GUIDs kept). They
    compile with 0 errors in Unity but have **not been run**. ~345 `// ?` markers flag uncertain spots (mostly
    SIMD/geometry-heavy camera, gesture and layout math). Data/fidelity gaps still needing runtime fixups:
-   `HapticService` vibration patterns and `SaveToGalleryButton` watermark constants (rodata placeholders),
+   `HapticService` vibration patterns (rodata placeholders),
    `Loc.Grow` (~780 lines, register-garbled — stubbed to `0f`, may affect text auto-sizing).
    (`heart_color_randomizer`'s palette was recovered from rodata — see "Fixes applied".) Likely original bugs flagged in place:
    `cam3dmanager.set_user_metal` writes `user_gloss`; `parameter_lerper` material read/write name mismatch
@@ -121,17 +121,20 @@ Plume-specific steps and results:
      `remap_refs.py` (570 `FigmaImage`, 153 `FigmaPrototypeFlowButton`, 29 `FigmaNodeObject`). The two dummy Figma
      shaders had to go as well: no material uses them, but the component looks its shader up by name and could have
      found the dummy. The package also adds a "Figma Bridge" menu, its importer, which the rebuild doesn't need.
+   - **Colour space set to linear**, as in the shipped build (`m_ActiveColorSpace: 1` in its PlayerSettings). AssetRipper
+     exported no `ProjectSettings.asset`, so the project ran on Unity's gamma default, which drew the 3D models darker
+     and harsher. Against 24 unpainted previews shipped in the APK (`assets/previews/`), the average pixel difference
+     fell from 24.3 to 6.9 (of 255), closer in all 24. `modelrender.renderTexture`, which the previews are drawn into,
+     is back to the build's sRGB format (4; Unity had changed it to 8 in gamma). The textures' sRGB flags already match.
+     The game draws each model preview once and keeps it as a `.png` in the save folder, so previews saved before the
+     switch keep the old look until those files are deleted.
+   - **`[SerializeField]` restored on 24 private fields** — `cam3dmanager` (9), `MusicToggle` (4), `SaveToGalleryButton`
+     (10), `ColorHintPanel` (1). The reconstruction had dropped it, so Unity ignored the values stored in the scene and
+     used the code defaults: half-transparent message toasts, a music button that never changed its icon, other timings
+     for the "magic" swing and a placeholder watermark on saved pictures. Compared field by field with AssetRipper's
+     declarations (1293 fields in 153 scripts), nothing else is missing.
 
    More may surface as play-testing continues (stubbed-Graphic fixes, the `// ?` spots).
-5. **Colour space differs from the build.** The shipped game is linear (`m_ActiveColorSpace: 1` in its
-   PlayerSettings, and its shaders are compiled for it). AssetRipper exported no `ProjectSettings.asset`, so this
-   project runs on Unity's gamma default. The UI looks nearly the same either way, but the 3D model previews render
-   darker and harsher than in linear. Not changed yet.
-6. **Private fields that lost `[SerializeField]`.** 24 fields in `cam3dmanager`, `MusicToggle`, `SaveToGalleryButton`
-   and `ColorHintPanel` are marked `[SerializeField]` in the build's metadata but not in the reconstructed C#, so Unity
-   ignores the values stored in the scene and uses the code defaults. Visible effects: the message toast is half
-   transparent (0.5 instead of 0.95), the music button never changes its icon, the "magic" swing uses other timings, and
-   saved pictures get a placeholder watermark. Not fixed yet.
 
 ## Fixes applied after the AssetRipper export
 

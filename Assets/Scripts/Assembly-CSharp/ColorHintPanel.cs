@@ -6,6 +6,7 @@ public class ColorHintPanel : MonoBehaviour
 {
     public static ColorHintPanel Instance;
 
+    [SerializeField]
     private int maxShowsPerSession;
 
     private int shows;

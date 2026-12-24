@@ -78,18 +78,25 @@ public class cam3dmanager : MonoBehaviour
 
     public TextMeshProUGUI debugtext2;
 
+    [SerializeField]
     private float messageDisplayTime;
 
+    [SerializeField]
     private float reminderDisplayTime;
 
+    [SerializeField]
     private float messageBoxPadding;
 
+    [SerializeField]
     private float messageBoxMinHeight;
 
+    [SerializeField]
     private float messageFadeInSpeed;
 
+    [SerializeField]
     private float messageFadeOutSpeed;
 
+    [SerializeField]
     private float messageMaxAlpha;
 
     public TextMeshProUGUI message_text;
@@ -164,6 +171,7 @@ public class cam3dmanager : MonoBehaviour
 
     public Vector3 defaultResetRotation;
 
+    [SerializeField]
     private MagicAnimSettings magicAnim;
 
     public float doubleTapRayDistance;
@@ -356,6 +364,7 @@ public class cam3dmanager : MonoBehaviour
 
     public Image progressBarFill;
 
+    [SerializeField]
     private float progressBarFillSpeed;
 
     public Image progressRing;
