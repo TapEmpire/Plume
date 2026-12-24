@@ -34,7 +34,7 @@ Plume-specific steps and results:
 | Unzip APK | `base.apk` → `assets/bin/Data`; `split_config.arm64_v8a.apk` → `lib/arm64-v8a` (6 `.so`) |
 | AssetRipper 2.0.0 export | `External/Plume_AssetRipper/ExportedProject`, 6231 assets, 2 scenes |
 | `assets` + `shaders` phases | `External/Plume_Build/`: 333 textures, 209 sprites, 69 audio, 15 fonts, 7 text; **4 custom shaders** kept as GLSL |
-| Packages | [setup_project_plume.py](../../BlockSplat/tools/unity_rebuild/setup_project_plume.py): **5 Unity registry packages** added (ugui 2.0.0, URP 17.3.0, Input System 1.19.0, Newtonsoft 3.2.2, Test Framework 1.6.0). All registry — **no git packages** (unlike BlockSplat). **19 stub DLLs removed** (saved in `stub_guids.json`). |
+| Packages | [setup_project_plume.py](../../BlockSplat/tools/unity_rebuild/setup_project_plume.py): **5 Unity registry packages** added (ugui 2.0.0, URP 17.3.0, Input System 1.19.0, Newtonsoft 3.2.2, Test Framework 1.6.0). **19 stub DLLs removed** (saved in `stub_guids.json`). The only git package, Unity Figma Bridge, was added later in place of a 20th stub (see "Runtime fixes so far"). |
 | TMP Essential Resources | unpacked from the editor's built-in `com.unity.ugui` package (37 files) |
 | Sprite padding | [restore_sprite_padding.py](../../BlockSplat/tools/unity_rebuild/restore_sprite_padding.py): **85 sprites** restored to the build's margins, 120 already matched |
 | First Unity open | 48 packages resolved in 11 s; **0 compile errors** |
@@ -47,15 +47,15 @@ Plume-specific steps and results:
   `DigitalRuby.Tween`, compiled into Assembly-CSharp (so it is reconstructed/stubbed as game C#, not a package).
 - **The SDKs here are Unity's own:** Unity IAP / Purchasing, Unity Services Core, Mobile Notifications (Android),
   Adaptive Performance (+ Google Android provider), Timeline. All left as stubs.
-- **Third-party UI libraries with open-source packages** (Coffee UIEffect, NativeGallery, Unity Figma Bridge)
-  are left as stubs for now; they can be added as real packages later.
+- **Third-party UI libraries with open-source packages:** Unity Figma Bridge is the real package now (see "Runtime
+  fixes so far"). Coffee UIEffect and NativeGallery are left as stubs for now; they can be added the same way.
 - **Boot scene is `LoadingScene`** (BlockSplat's was `TSPreloadScene`).
 - **Only 4 custom shaders** to port (BlockSplat had 23 used).
 
 ## Pieces that exist only in the rebuild
 
-- `RebuildNotes/stub_guids.json` — GUIDs of the 19 stub DLLs that were deleted (so `remap_refs.py` could
-  repoint references into them at the real package scripts).
+- `RebuildNotes/stub_guids.json` — GUIDs of the 20 stub DLLs that were deleted (so references into them could be
+  repointed at the real package scripts).
 - `RebuildNotes/remap_report.json` — what `remap_refs.py` changed.
 
 ## Known gaps and what's left (to reach "playable")
@@ -75,10 +75,9 @@ Plume-specific steps and results:
    `PlumeAnd/URPSimpleLit` (the 3D model, `model_vc.mat`) and `URPSimpleLit_Sky` (the sky). Still dummies
    (flat white / tinted, kept by `remap_refs.py`): the **Shader Graph** shaders — `Shader Graphs/painted_vc`,
    `look_Through`, `look_Through_no`, `sprite_hsv`, `painted_vc_lightbeam` — whose source was not captured as
-   GLSL, plus `Hidden/UI/Default (UIEffect)`. The two **Figma** shaders are also dummies but unused (0 materials),
-   so left alone; if Figma-imported UI is ever enabled, add the real Unity Figma Bridge package (it ships them).
+   GLSL, plus `Hidden/UI/Default (UIEffect)`. The two **Figma** shaders now come from the real Unity Figma Bridge package.
 3. **SDKs and paid/third-party code** (Unity IAP, Services, Notifications, Adaptive Performance, Timeline,
-   Coffee UIEffect, NativeGallery, Figma Bridge) are empty stubs; their features won't run.
+   Coffee UIEffect, NativeGallery) are empty stubs; their features won't run.
 4. **Runtime fixes so far** (from play-testing; shims live in `Assets/RebuildShims/`, Editor-only):
    - `EditorTouchSimulation.cs` — enables InputSystem `TouchSimulation` **and `MakeCurrent()`s** the simulated
      Touchscreen so `Touchscreen.current` is non-null from frame 1. The game reads raw `Touchscreen.current`
@@ -114,7 +113,25 @@ Plume-specific steps and results:
      the Game view it reads the Mac's dpi, so phone resolutions count as tablets. Use the Device Simulator to see the
      phone layout.
 
+   - **Figma shapes draw again** — `FigmaImage` (570 of them: rounded panels, buttons, popup and settings
+     backgrounds, picture frames; the home model previews are created in code) came from the stub
+     `UnityFigmaBridgeRuntime.dll`, which drew nothing. Replaced by the real package, Unity Figma Bridge 1.0.9
+     (`com.simonoliver.unityfigma`, MIT, pinned to its tag in `Packages/manifest.json`); its members and its shader
+     match the shipped build. 752 references in 9 scenes and prefabs were repointed by the same rule as
+     `remap_refs.py` (570 `FigmaImage`, 153 `FigmaPrototypeFlowButton`, 29 `FigmaNodeObject`). The two dummy Figma
+     shaders had to go as well: no material uses them, but the component looks its shader up by name and could have
+     found the dummy. The package also adds a "Figma Bridge" menu, its importer, which the rebuild doesn't need.
+
    More may surface as play-testing continues (stubbed-Graphic fixes, the `// ?` spots).
+5. **Colour space differs from the build.** The shipped game is linear (`m_ActiveColorSpace: 1` in its
+   PlayerSettings, and its shaders are compiled for it). AssetRipper exported no `ProjectSettings.asset`, so this
+   project runs on Unity's gamma default. The UI looks nearly the same either way, but the 3D model previews render
+   darker and harsher than in linear. Not changed yet.
+6. **Private fields that lost `[SerializeField]`.** 24 fields in `cam3dmanager`, `MusicToggle`, `SaveToGalleryButton`
+   and `ColorHintPanel` are marked `[SerializeField]` in the build's metadata but not in the reconstructed C#, so Unity
+   ignores the values stored in the scene and uses the code defaults. Visible effects: the message toast is half
+   transparent (0.5 instead of 0.95), the music button never changes its icon, the "magic" swing uses other timings, and
+   saved pictures get a placeholder watermark. Not fixed yet.
 
 ## Fixes applied after the AssetRipper export
 
